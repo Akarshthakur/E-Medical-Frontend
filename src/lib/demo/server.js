@@ -508,10 +508,20 @@ route("PATCH", "/admin/users/{id}/enabled", ["ADMIN"], ({ db, user, params, body
   if (typeof body.enabled !== "boolean") throw bad("Choose enabled or disabled.");
   if (!account) throw missing("User");
   if (account.id === user.id) throw conflict("OWN_ACCOUNT", "You cannot disable your own account.");
-  if (account.role === "PATIENT") throw bad("Only staff and doctor accounts can be disabled.");
+  if (account.role === "PATIENT") throw bad("Admins can change only staff and doctor accounts.");
   account.disabled = !body.enabled;
   audit(db, user, body.enabled ? "ENABLE" : "DISABLE", "users", account.id);
   return { enabled: body.enabled };
+});
+route("POST", "/admin/users/{id}/password", ["ADMIN"], ({ db, user, params, body }) => {
+  const account = byId(db.users, params.id);
+  if ((body.password || "").length < 8) throw bad("Use a password with at least 8 characters.");
+  if (!account) throw missing("User");
+  if (account.id === user.id) throw conflict("OWN_ACCOUNT", "Use the change password page for your own account.");
+  if (account.role === "PATIENT") throw bad("Admins can change only staff and doctor accounts.");
+  account.password = body.password;
+  audit(db, user, "RESET_PASSWORD", "users", account.id);
+  return null;
 });
 route("PATCH", "/admin/blood-stock/{group}", ["ADMIN"], ({ db, params, body }) => {
   const row = db.bloodStock.find((b) => b.bloodGroup === params.group);
