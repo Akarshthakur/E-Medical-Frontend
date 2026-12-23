@@ -5,6 +5,7 @@ import { ApiError } from "../errors";
 import { dayKey } from "../format";
 import { createSlots, loadDb, newUhid, nextId, saveDb } from "./db";
 import { getFile, putFile, samplePdf } from "./files";
+import { NOT_A_SYMPTOM, normal, readExamples, train } from "./symptomModel";
 
 const routes = [];
 // roles: null means anyone, even without login
@@ -317,23 +318,39 @@ route("POST", "/vitals", ["PATIENT"], ({ db, user, body }) => {
 });
 
 /* ---------- symptom checker ---------- */
-route("POST", "/symptoms/check", ["PATIENT"], ({ db, body }) => {
-  // 1. small letters, no punctuation (\p{L} = letters of any language, \p{M} = Hindi vowel signs)
-  const text = ` ${(body.text || "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim()} `;
+// Learns only when somebody opens the symptom checker, and only once
+let model;
+async function guessDepartments(text) {
+  if (!model) {
+    const { EXAMPLES } = await import("./symptomExamples");
+    model = train(readExamples(EXAMPLES));
+  }
+  return model(text);
+}
+route("POST", "/symptoms/check", ["PATIENT"], async ({ db, body }) => {
+  // 1. small letters, no punctuation
+  const text = ` ${normal(body.text || "")} `;
   if (text.trim().length < 2) throw bad("Write how you feel first.");
   const found = db.symptomRules.filter((r) => {
     const word = r.keyword.normalize("NFC");
     return text.includes(` ${word} `) || text.includes(` ${word}s `) || text.includes(` ${word}es `);
   });
-  // 2. an emergency always comes first
+  // 2. an emergency comes only from the fixed words. The model can never hide it.
   const emergency = found.some((r) => r.emergency);
-  // 3. add points for each department, 4. keep the best three
-  const points = new Map();
-  for (const r of found.filter((x) => !x.emergency)) points.set(r.departmentId, (points.get(r.departmentId) || 0) + r.weight);
-  let departments = [...points].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => byId(db.departments, id));
-  // 5. nothing matched
-  if (!departments.length) departments = [db.departments[0]];
-  return { emergency, matched: found.length > 0, departments };
+  // 3. the chance from the model, plus up to 0.5 from the word rules
+  const scores = new Map((await guessDepartments(text)).map((g) => [g.label, g.chance]));
+  const matches = found.filter((r) => !r.emergency);
+  const allPoints = matches.reduce((sum, r) => sum + r.weight, 0);
+  for (const r of matches) {
+    const { name } = byId(db.departments, r.departmentId);
+    scores.set(name, (scores.get(name) || 0) + (0.5 * r.weight) / allPoints);
+  }
+  const ranked = [...scores].sort((a, b) => b[1] - a[1]);
+  // 4. keep the best three, 5. not sure or not a symptom: start with General Medicine
+  const sure = ranked[0][0] !== NOT_A_SYMPTOM && ranked[0][1] >= 0.3;
+  const departments = sure ? ranked.filter(([, score]) => score >= 0.1).map(([name]) => db.departments.find((d) => d.name === name)).filter(Boolean).slice(0, 3) : [];
+  if (!departments.length) return { emergency, matched: emergency, departments: [db.departments[0]] };
+  return { emergency, matched: true, departments };
 });
 
 /* ---------- prescriptions ---------- */

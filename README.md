@@ -141,7 +141,8 @@ Differences from the LLD (update your LLD to match):
 - Real backend and database. Demo data stays in your own browser only.
 - Email reminders (the backend must send them).
 - Demo mode is not secure. Never enter real patient data.
-- Vital limits and symptom words are examples. A doctor must review them before real use.
+- Vital limits, symptom words and the sentences the symptom checker learns from are examples. A doctor must review them before real use.
+- `src/lib/demo/symptomExamples.js` is a copy of the backend's `examples.txt`. Change both together.
 
 ## Common problems
 
