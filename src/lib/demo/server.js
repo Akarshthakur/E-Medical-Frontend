@@ -532,5 +532,80 @@ route("PATCH", "/admin/blood-stock/{group}", ["ADMIN"], ({ db, params, body }) =
   return row;
 });
 
+/* ---------- ward beds ---------- */
+const inBed = (db, bedId) => db.admissions.find((a) => a.bedId === bedId && !a.dischargedAt);
+const isAdmitted = (db, patientId) => db.admissions.some((a) => a.patientId === patientId && !a.dischargedAt);
+function admissionView(db, a) {
+  const bed = byId(db.beds, a.bedId);
+  const patient = byId(db.patients, a.patientId);
+  return {
+    id: a.id, bedId: bed.id, ward: bed.ward, bedNo: bed.bedNo, patientName: byId(db.users, patient.userId).fullName, uhid: patient.uhid,
+    doctorName: doctorView(db, byId(db.doctors, a.doctorId)).fullName, reason: a.reason, admittedAt: a.admittedAt, dischargedAt: a.dischargedAt,
+  };
+}
+function bedView(db, bed) {
+  const stay = inBed(db, bed.id);
+  return { ...bed, admission: stay ? admissionView(db, stay) : null };
+}
+route("GET", "/admin/beds", ["ADMIN"], ({ db }) => db.beds.map((b) => bedView(db, b)));
+route("POST", "/admin/beds", ["ADMIN"], ({ db, user, body }) => {
+  const typed = (body.ward || "").trim();
+  const bedNo = (body.bedNo || "").trim();
+  if (!typed) throw bad("Write the ward name.");
+  if (!bedNo) throw bad("Write the bed number.");
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+  const ward = db.beds.find((b) => same(b.ward, typed))?.ward ?? typed; // "icu" joins the ward "ICU"
+  if (db.beds.some((b) => b.ward === ward && same(b.bedNo, bedNo))) throw conflict("ALREADY_ADDED", "This ward already has a bed with this number.");
+  const bed = { id: nextId(db), ward, bedNo, inService: true };
+  db.beds.push(bed);
+  audit(db, user, "CREATE", "beds", bed.id);
+  return bedView(db, bed);
+});
+route("PATCH", "/admin/beds/{id}/in-service", ["ADMIN"], ({ db, user, params, body }) => {
+  const bed = byId(db.beds, params.id);
+  if (typeof body.inService !== "boolean") throw bad("Choose in use or out of use.");
+  if (!bed) throw missing("Bed");
+  if (inBed(db, bed.id)) throw conflict("BED_TAKEN", "A patient is in this bed. Discharge the patient first.");
+  bed.inService = body.inService;
+  audit(db, user, body.inService ? "ENABLE" : "DISABLE", "beds", bed.id);
+  return bedView(db, bed);
+});
+// Only what the admin needs to be sure it is the right person. No medical data.
+route("GET", "/admin/patients", ["ADMIN"], ({ db, query }) => {
+  const text = (query.get("search") || "").trim().toLowerCase();
+  if (text.length < 2) throw bad("Write at least 2 letters of the name or UHID.");
+  return db.patients
+    .map((p) => ({ id: p.id, uhid: p.uhid, fullName: byId(db.users, p.userId).fullName, dateOfBirth: p.dateOfBirth, gender: p.gender, admitted: isAdmitted(db, p.id) }))
+    .filter((p) => p.fullName.toLowerCase().includes(text) || p.uhid.toLowerCase().includes(text))
+    .sort((a, b) => a.fullName.localeCompare(b.fullName)).slice(0, 10);
+});
+route("GET", "/admin/admissions/discharged", ["ADMIN"], ({ db }) =>
+  db.admissions.filter((a) => a.dischargedAt).sort((a, b) => b.dischargedAt.localeCompare(a.dischargedAt)).slice(0, 50).map((a) => admissionView(db, a)));
+route("POST", "/admin/admissions", ["ADMIN"], ({ db, user, body }) => {
+  if (!body.bedId || !body.patientId || !body.doctorId) throw bad("Choose the patient, the bed and the doctor.");
+  if (!body.reason?.trim()) throw bad("Write the reason for the admission.");
+  const patient = byId(db.patients, body.patientId);
+  const doctor = byId(db.doctors, body.doctorId);
+  const bed = byId(db.beds, body.bedId);
+  if (!patient) throw missing("Patient");
+  if (!doctor?.verified || isDisabled(db, doctor)) throw missing("Doctor");
+  if (!bed) throw missing("Bed");
+  if (!bed.inService) throw conflict("BED_OUT_OF_USE", "This bed is out of use. Choose another bed.");
+  if (inBed(db, bed.id)) throw conflict("BED_TAKEN", "Another patient is already in this bed. Choose another bed.");
+  if (isAdmitted(db, patient.id)) throw conflict("ALREADY_ADMITTED", "This patient is already admitted in another bed.");
+  const stay = { id: nextId(db), bedId: bed.id, patientId: patient.id, doctorId: doctor.id, reason: body.reason.trim(), admittedAt: new Date().toISOString(), dischargedAt: null };
+  db.admissions.push(stay);
+  audit(db, user, "ADMIT", "admissions", stay.id);
+  return admissionView(db, stay);
+});
+route("POST", "/admin/admissions/{id}/discharge", ["ADMIN"], ({ db, user, params }) => {
+  const stay = byId(db.admissions, params.id);
+  if (!stay) throw missing("Admission");
+  if (stay.dischargedAt) throw conflict("ALREADY_DISCHARGED", "This patient is already discharged.");
+  stay.dischargedAt = new Date().toISOString();
+  audit(db, user, "DISCHARGE", "admissions", stay.id);
+  return admissionView(db, stay);
+});
+
 // Exact paths such as /doctors/me/slots must be checked before /doctors/{id}/slots
 routes.sort((a, b) => a.names.length - b.names.length);

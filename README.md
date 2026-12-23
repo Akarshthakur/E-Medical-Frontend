@@ -121,6 +121,13 @@ All paths start with `/api/v1`. The exact rules are in `src/lib/demo/server.js`.
 | POST | /admin/users/{id}/password | ADMIN |
 | POST | /account/password | Everyone who is logged in |
 | PATCH | /admin/blood-stock/{group} | ADMIN |
+| GET | /admin/beds | ADMIN |
+| POST | /admin/beds | ADMIN |
+| PATCH | /admin/beds/{id}/in-service | ADMIN |
+| GET | /admin/patients | ADMIN |
+| POST | /admin/admissions | ADMIN |
+| POST | /admin/admissions/{id}/discharge | ADMIN |
+| GET | /admin/admissions/discharged | ADMIN |
 
 Differences from the LLD (update your LLD to match):
 - Some new read APIs, for example `/patients/me` and `/bills/me`.
@@ -132,7 +139,7 @@ Differences from the LLD (update your LLD to match):
 ## Not done yet
 
 - Real backend and database. Demo data stays in your own browser only.
-- Email reminders (the backend must send them) and ward beds.
+- Email reminders (the backend must send them).
 - Demo mode is not secure. Never enter real patient data.
 - Vital limits and symptom words are examples. A doctor must review them before real use.
 

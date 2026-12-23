@@ -8,6 +8,7 @@ const KEY = "emedical-demo-db-v1";
 export function loadDb() {
   const saved = localStorage.getItem(KEY);
   const db = saved ? JSON.parse(saved) : seed();
+  if (!db.beds) addBeds(db); // also for demo data saved before beds existed
   addUpcomingSlots(db);
   if (!saved) saveDb(db);
   return db;
@@ -63,6 +64,20 @@ function addUpcomingSlots(db) {
     }
   }
   db.slotsReadyFor = today;
+  saveDb(db);
+}
+
+function addBeds(db) {
+  db.beds = [];
+  db.admissions = [];
+  for (const [ward, size] of [["General ward", 6], ["Children's ward", 3], ["ICU", 2]]) {
+    for (let i = 1; i <= size; i++) db.beds.push({ id: nextId(db), ward, bedNo: String(i), inService: true });
+  }
+  const person = (table, email) => db[table].find((row) => row.userId === db.users.find((u) => u.email === email).id);
+  db.admissions.push({
+    id: nextId(db), bedId: db.beds[0].id, patientId: person("patients", "p2@demo.in").id, doctorId: person("doctors", "doctor@demo.in").id,
+    reason: "Chest infection, needs watching", admittedAt: new Date().toISOString(), dischargedAt: null,
+  });
   saveDb(db);
 }
 
