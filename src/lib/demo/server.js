@@ -475,6 +475,22 @@ route("POST", "/admin/departments", ["ADMIN"], ({ db, body }) => {
   db.departments.push(department);
   return department;
 });
+// Lab staff, pharmacists and admins cannot register themselves. An admin creates their accounts.
+const STAFF = ["LAB", "PHARMACIST", "ADMIN"];
+const staffView = ({ id, fullName, email, role }) => ({ id, fullName, email, role }); // never send the password
+route("GET", "/admin/staff", ["ADMIN"], ({ db }) => db.users.filter((u) => STAFF.includes(u.role)).map(staffView));
+route("POST", "/admin/staff", ["ADMIN"], ({ db, user, body }) => {
+  const email = (body.email || "").trim().toLowerCase();
+  if (!STAFF.includes(body.role)) throw bad("Choose lab, pharmacist or admin.");
+  if (!body.fullName?.trim()) throw bad("Enter the full name.");
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw bad("Enter a correct email.");
+  if ((body.password || "").length < 8) throw bad("Use a password with at least 8 characters.");
+  if (db.users.some((u) => u.email === email)) throw conflict("EMAIL_USED", "This email already has an account.");
+  const account = { id: nextId(db), email, fullName: body.fullName.trim(), phone: (body.phone || "").trim(), role: body.role, password: body.password };
+  db.users.push(account);
+  audit(db, user, "CREATE", "users", account.id);
+  return staffView(account);
+});
 route("PATCH", "/admin/blood-stock/{group}", ["ADMIN"], ({ db, params, body }) => {
   const row = db.bloodStock.find((b) => b.bloodGroup === params.group);
   if (!row) throw missing("Blood group");

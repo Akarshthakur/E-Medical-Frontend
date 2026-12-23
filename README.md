@@ -110,6 +110,8 @@ All paths start with `/api/v1`. The exact rules are in `src/lib/demo/server.js`.
 | GET | /admin/doctors | ADMIN |
 | PATCH | /admin/doctors/{id}/verify | ADMIN |
 | POST | /admin/departments | ADMIN |
+| GET | /admin/staff | ADMIN |
+| POST | /admin/staff | ADMIN |
 | PATCH | /admin/blood-stock/{group} | ADMIN |
 
 Differences from the LLD (update your LLD to match):
