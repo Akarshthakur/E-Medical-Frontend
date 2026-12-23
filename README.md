@@ -36,7 +36,7 @@ To stop the website, press Ctrl + C in the terminal.
 3. Tab 2 (same browser): log in as Doctor. Finish the current visit and call the next patients. Tab 1 updates within 15 seconds.
 4. Call in Riya (token 5). Prescribe Amoxicillin: the allergy warning appears. Change it to Paracetamol.
 5. Order a lab test and finish the visit.
-6. Lab staff uploads a PDF. Pharmacist gives the medicines. Patient downloads the report and pays the bill.
+6. Lab staff uploads a PDF. Pharmacist gives the medicines. Patient downloads the report.
 
 ## Folders
 
@@ -51,6 +51,11 @@ src/lib/config.js  hospital name
 
 Good reading order for beginners:
 `app/patient/bills/page.js` (small page) > `components/ui.js` > `lib/api.js` > `lib/demo/server.js`
+
+## Payment is off
+
+All services are free, so fees and bills are hidden. To show them, set
+`NEXT_PUBLIC_PAYMENT_ENABLED=true` in `.env.local` and `PAYMENT_ENABLED=true` in the backend.
 
 ## Connect the real backend later
 

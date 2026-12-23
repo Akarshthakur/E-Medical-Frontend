@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Field, Load, Problem, useAction, useLoad } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PAYMENT_ENABLED } from "@/lib/config";
 import { addDays, dayKey, money, showDate, showTime } from "@/lib/format";
 import { useLang } from "@/lib/lang";
 
@@ -61,15 +62,15 @@ function Book() {
           </select>
         </Field>
         <Field label={t("Doctor's name")}><input name="name" value={filter.name} onChange={change} /></Field>
-        <Field label={t("Highest fee (₹)")}><input name="maxFee" type="number" min="0" value={filter.maxFee} onChange={change} /></Field>
+        {PAYMENT_ENABLED && <Field label={t("Highest fee (₹)")}><input name="maxFee" type="number" min="0" value={filter.maxFee} onChange={change} /></Field>}
       </div>
-      <Load from={doctors} empty="No doctor matches. Try another department or a higher fee.">
+      <Load from={doctors} empty={PAYMENT_ENABLED ? "No doctor matches. Try another department or a higher fee." : "No doctor matches. Try another department or name."}>
         {(list) => (
           <ul className="list">
             {list.map((d) => (
               <li key={d.id}>
                 <div className="between">
-                  <div><h3>{d.fullName}</h3>{t(d.department)}. {d.qualification}. {t("Fee")} {money(d.fee)}</div>
+                  <div><h3>{d.fullName}</h3>{t(d.department)}. {d.qualification}{PAYMENT_ENABLED && <>. {t("Fee")} {money(d.fee)}</>}</div>
                   <button className="btn plain" aria-expanded={doctor?.id === d.id} onClick={() => { setDoctor(doctor?.id === d.id ? null : d); setSlot(null); setError(null); }}>
                     {doctor?.id === d.id ? t("Close") : t("See times")}
                   </button>
