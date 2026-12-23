@@ -34,6 +34,7 @@ export default function Header({ showLanguage = true }) {
             {user ? (
               <>
                 <Link href={HOME[user.role]}>{user.fullName}</Link>
+                <Link href="/account">{t("Change password")}</Link>
                 <button className="link" onClick={logOut}>{t("Log out")}</button>
               </>
             ) : (

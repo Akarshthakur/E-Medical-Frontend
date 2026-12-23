@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Field, Load, Problem, useAction, useLoad } from "@/components/ui";
 import { api } from "@/lib/api";
+import { getSession } from "@/lib/session";
 
 const ROLES = { LAB: "Lab staff", PHARMACIST: "Pharmacist", ADMIN: "Admin" };
 const EMPTY = { role: "", fullName: "", email: "", phone: "", password: "" };
@@ -23,16 +24,25 @@ export default function StaffPage() {
       staff.reload();
     });
   };
+  const me = getSession()?.user.id;
+  const setEnabled = (s, enabled) => {
+    if (!enabled && !window.confirm(`Disable ${s.fullName}? They are logged out at once and cannot log in again until you enable them.`)) return;
+    setAdded(null);
+    run(async () => { await api.patch(`/admin/users/${s.id}/enabled`, { enabled }); staff.reload(); });
+  };
   return (
     <>
       <h1>Staff accounts</h1>
       <p>Patients and doctors register themselves. Create accounts for lab staff, pharmacists and admins here.</p>
+      <Problem error={error} />
       <section className="scroll">
         <Load from={staff} empty="No staff accounts yet.">
           {(list) => (
             <table style={{ maxWidth: 760 }}>
-              <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
-              <tbody>{list.map((s) => <tr key={s.id}><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td>{ROLES[s.role]}</td></tr>)}</tbody>
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th><span hidden>Actions</span></th></tr></thead>
+              <tbody>{list.map((s) => <tr key={s.id}><td><strong>{s.fullName}</strong></td><td>{s.email}</td><td>{ROLES[s.role]}</td>
+                <td><span className={`status ${s.enabled ? "green" : "red"}`}>{s.enabled ? "Active" : "Disabled"}</span></td>
+                <td>{s.id === me ? <span className="quiet">You</span> : <button className="btn plain" disabled={busy} onClick={() => setEnabled(s, !s.enabled)}>{s.enabled ? "Disable" : "Enable"}</button>}</td></tr>)}</tbody>
             </table>
           )}
         </Load>
@@ -51,7 +61,6 @@ export default function StaffPage() {
           <Field label="Email"><input name="email" type="email" required maxLength={254} autoComplete="off" value={form.email} onChange={change} /></Field>
           <Field label="Phone (optional)"><input name="phone" type="tel" maxLength={32} autoComplete="off" value={form.phone} onChange={change} /></Field>
           <Field label="Password (at least 8 characters)"><input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={form.password} onChange={change} /></Field>
-          <Problem error={error} />
           <button className="btn" disabled={busy}>Create account</button>
         </form>
       </section>

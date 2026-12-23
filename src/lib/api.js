@@ -5,12 +5,23 @@ import { API_URL, DEMO_MODE } from "./config";
 import { ApiError } from "./errors";
 import { clearSession, getSession } from "./session";
 
+// The token expired or the account was disabled, so ask the user to log in again
+function logOut() {
+  clearSession();
+  window.location.href = "/login";
+}
+
 async function call(method, path, { body, file, wantFile } = {}) {
   const token = getSession()?.token;
 
   if (DEMO_MODE) {
     const { handle } = await import("./demo/server");
-    return handle(method, path, { body, file, token });
+    try {
+      return await handle(method, path, { body, file, token });
+    } catch (problem) {
+      if (problem.status === 401 && token) logOut();
+      throw problem;
+    }
   }
 
   const headers = {};
@@ -37,9 +48,7 @@ async function call(method, path, { body, file, wantFile } = {}) {
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
     if (response.status === 401 && token) {
-      // The token expired, so ask the user to log in again
-      clearSession();
-      window.location.href = "/login";
+      logOut();
     }
     throw new ApiError(
       response.status,

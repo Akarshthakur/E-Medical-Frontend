@@ -71,4 +71,13 @@ export const hindi = {
   "This allergy is already in your list.": "यह एलर्जी सूची में पहले से है।", "Write how you feel first.": "पहले अपनी तकलीफ़ लिखें।", "Enter your name and a correct email.": "अपना नाम और सही ईमेल डालें।",
   "Enter a correct date of birth.": "सही जन्म तिथि डालें।", "Cannot reach the server. Check that the backend is running.": "सर्वर से संपर्क नहीं हो रहा। जाँचें कि बैकएंड चल रहा है।", "You are not allowed to see this.": "आपको यह देखने की अनुमति नहीं है।",
   "Fill in department, qualification and fee.": "विभाग, योग्यता और फीस भरें।", "Use a password with at least 8 characters.": "कम से कम 8 अक्षर का पासवर्ड रखें।", "Only a booked visit can be cancelled.": "केवल बुक किया अपॉइंटमेंट रद्द हो सकता है।",
+  "Change password": "पासवर्ड बदलें",
+  "Current password": "मौजूदा पासवर्ड",
+  "New password (at least 8 characters)": "नया पासवर्ड (कम से कम 8 अक्षर)",
+  "New password again": "नया पासवर्ड दोबारा",
+  "The two new passwords are not the same.": "दोनों नए पासवर्ड एक जैसे नहीं हैं।",
+  "Your password is changed. Other devices are logged out.": "आपका पासवर्ड बदल गया है। दूसरे डिवाइस लॉग आउट हो गए हैं।",
+  "Your current password is wrong.": "आपका मौजूदा पासवर्ड गलत है।",
+  "Choose a password that is different from the current one.": "मौजूदा पासवर्ड से अलग पासवर्ड चुनें।",
+  "This password is too long. Choose a shorter one.": "यह पासवर्ड बहुत लंबा है। छोटा पासवर्ड चुनें।",
 };

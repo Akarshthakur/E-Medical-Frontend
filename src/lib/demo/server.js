@@ -28,7 +28,7 @@ export async function handle(method, fullPath, { body = {}, file, token } = {}) 
       const match = r.method === method && path.match(r.regex);
       if (!match) continue;
       const db = loadDb();
-      const user = db.users.find((u) => token === `demo-${u.id}`);
+      const user = db.users.find((u) => token === `demo-${u.id}` && !u.disabled);
       if (r.roles && !user) throw new ApiError(401, "LOGIN_NEEDED", "Log in first.");
       if (r.roles && !r.roles.includes(user.role)) throw forbidden();
       const params = Object.fromEntries(r.names.map((name, i) => [name, decodeURIComponent(match[i + 1])]));
@@ -46,6 +46,7 @@ export async function handle(method, fullPath, { body = {}, file, token } = {}) 
 const byId = (table, id) => table.find((row) => row.id === Number(id));
 const myPatient = (db, user) => db.patients.find((p) => p.userId === user.id);
 const myDoctor = (db, user) => db.doctors.find((d) => d.userId === user.id);
+const isDisabled = (db, doctor) => Boolean(byId(db.users, doctor.userId).disabled);
 const audit = (db, user, action, entity, entityId) =>
   db.auditLogs.push({ id: nextId(db), userId: user.id, action, entity, entityId, createdAt: new Date().toISOString() });
 
@@ -107,7 +108,7 @@ function checkFile(file, types) {
 /* ---------- login ---------- */
 route("POST", "/auth/login", null, ({ db, body }) => {
   const email = (body.email || "").trim().toLowerCase();
-  const user = db.users.find((u) => u.email === email && u.password === body.password);
+  const user = db.users.find((u) => u.email === email && u.password === body.password && !u.disabled);
   // Same message for both mistakes, so nobody can find out which emails exist
   if (!user) throw new ApiError(401, "WRONG_LOGIN", "Email or password is wrong.");
   return { token: `demo-${user.id}`, user: { id: user.id, fullName: user.fullName, role: user.role } };
@@ -130,6 +131,15 @@ route("POST", "/auth/register", null, ({ db, body }) => {
   return { token: `demo-${user.id}`, user: { id: user.id, fullName: user.fullName, role } };
 });
 
+// The real backend also ends the other logins of this account
+route("POST", "/account/password", ["PATIENT", "DOCTOR", "LAB", "PHARMACIST", "ADMIN"], ({ user, body }) => {
+  if (user.password !== body.currentPassword) throw new ApiError(400, "WRONG_PASSWORD", "Your current password is wrong.");
+  if ((body.newPassword || "").length < 8) throw bad("Use a password with at least 8 characters.");
+  if (body.newPassword === body.currentPassword) throw bad("Choose a password that is different from the current one.");
+  user.password = body.newPassword;
+  return { token: `demo-${user.id}`, user: { id: user.id, fullName: user.fullName, role: user.role } };
+});
+
 /* ---------- public lists ---------- */
 route("GET", "/departments", null, ({ db }) => db.departments);
 route("GET", "/blood-stock", null, ({ db }) => db.bloodStock);
@@ -140,11 +150,13 @@ route("GET", "/doctors", ["PATIENT"], ({ db, query }) => {
   const department = query.get("departmentId");
   const maxFee = query.get("maxFee");
   return db.doctors
-    .filter((d) => d.verified && (!department || d.departmentId === Number(department)) && (!maxFee || d.fee <= Number(maxFee)))
+    .filter((d) => d.verified && !isDisabled(db, d) && (!department || d.departmentId === Number(department)) && (!maxFee || d.fee <= Number(maxFee)))
     .map((d) => doctorView(db, d))
     .filter((d) => d.fullName.toLowerCase().includes(name));
 });
 route("GET", "/doctors/{id}/slots", ["PATIENT"], ({ db, params, query }) => {
+  const doctor = byId(db.doctors, params.id);
+  if (!doctor?.verified || isDisabled(db, doctor)) return [];
   const taken = new Set(db.appointments.filter((a) => a.status !== "CANCELLED").map((a) => a.slotId));
   return db.doctorSlots
     .filter((s) => s.doctorId === Number(params.id) && s.slotDate === query.get("date") && !taken.has(s.id) && Date.parse(s.startTime) > Date.now())
@@ -181,7 +193,7 @@ route("POST", "/doctors/me/slots", ["DOCTOR"], ({ db, user, body }) => {
 route("POST", "/appointments", ["PATIENT"], ({ db, user, body }) => {
   const slot = byId(db.doctorSlots, body.slotId);
   if (!slot) throw missing("Slot");
-  if (Date.parse(slot.startTime) <= Date.now() || !byId(db.doctors, slot.doctorId).verified) throw bad("This slot is not available. Choose another.");
+  if (Date.parse(slot.startTime) <= Date.now() || !byId(db.doctors, slot.doctorId).verified || isDisabled(db, byId(db.doctors, slot.doctorId))) throw bad("This slot is not available. Choose another.");
   if (!body.reason?.trim()) throw bad("Write the reason for your visit.");
   // The backend does this with the unique index "one_active_booking"
   if (db.appointments.some((a) => a.slotId === slot.id && a.status !== "CANCELLED")) throw conflict("SLOT_TAKEN", "Slot already booked. Choose another.");
@@ -459,7 +471,7 @@ route("GET", "/admin/dashboard", ["ADMIN"], ({ db }) => {
     byDepartment: db.departments.map((d) => ({ name: d.name, count: active.filter((v) => v.doctor.departmentId === d.id).length })).sort((a, b) => b.count - a.count),
   };
 });
-route("GET", "/admin/doctors", ["ADMIN"], ({ db }) => db.doctors.map((d) => ({ ...doctorView(db, d), email: byId(db.users, d.userId).email })));
+route("GET", "/admin/doctors", ["ADMIN"], ({ db }) => db.doctors.map((d) => ({ ...doctorView(db, d), userId: d.userId, email: byId(db.users, d.userId).email, enabled: !isDisabled(db, d) })));
 route("PATCH", "/admin/doctors/{id}/verify", ["ADMIN"], ({ db, user, params }) => {
   const doctor = byId(db.doctors, params.id);
   if (!doctor) throw missing("Doctor");
@@ -477,7 +489,7 @@ route("POST", "/admin/departments", ["ADMIN"], ({ db, body }) => {
 });
 // Lab staff, pharmacists and admins cannot register themselves. An admin creates their accounts.
 const STAFF = ["LAB", "PHARMACIST", "ADMIN"];
-const staffView = ({ id, fullName, email, role }) => ({ id, fullName, email, role }); // never send the password
+const staffView = ({ id, fullName, email, role, disabled }) => ({ id, fullName, email, role, enabled: !disabled }); // never send the password
 route("GET", "/admin/staff", ["ADMIN"], ({ db }) => db.users.filter((u) => STAFF.includes(u.role)).map(staffView));
 route("POST", "/admin/staff", ["ADMIN"], ({ db, user, body }) => {
   const email = (body.email || "").trim().toLowerCase();
@@ -490,6 +502,16 @@ route("POST", "/admin/staff", ["ADMIN"], ({ db, user, body }) => {
   db.users.push(account);
   audit(db, user, "CREATE", "users", account.id);
   return staffView(account);
+});
+route("PATCH", "/admin/users/{id}/enabled", ["ADMIN"], ({ db, user, params, body }) => {
+  const account = byId(db.users, params.id);
+  if (typeof body.enabled !== "boolean") throw bad("Choose enabled or disabled.");
+  if (!account) throw missing("User");
+  if (account.id === user.id) throw conflict("OWN_ACCOUNT", "You cannot disable your own account.");
+  if (account.role === "PATIENT") throw bad("Only staff and doctor accounts can be disabled.");
+  account.disabled = !body.enabled;
+  audit(db, user, body.enabled ? "ENABLE" : "DISABLE", "users", account.id);
+  return { enabled: body.enabled };
 });
 route("PATCH", "/admin/blood-stock/{group}", ["ADMIN"], ({ db, params, body }) => {
   const row = db.bloodStock.find((b) => b.bloodGroup === params.group);

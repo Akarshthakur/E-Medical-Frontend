@@ -11,6 +11,10 @@ export default function AdminDoctors() {
   const [name, setName] = useState("");
   const { busy, error, run } = useAction();
   const verify = (d) => window.confirm(`Have you checked the licence of ${d.fullName}?`) && run(async () => { await api.patch(`/admin/doctors/${d.id}/verify`); doctors.reload(); });
+  const setEnabled = (d, enabled) => {
+    if (!enabled && !window.confirm(`Disable ${d.fullName}? They are logged out at once and patients cannot book them. Visits that are already booked stay, so please contact those patients.`)) return;
+    run(async () => { await api.patch(`/admin/users/${d.userId}/enabled`, { enabled }); doctors.reload(); });
+  };
   const add = (e) => { e.preventDefault(); run(async () => { await api.post("/admin/departments", { name }); setName(""); departments.reload(); }); };
   return (
     <>
@@ -18,11 +22,12 @@ export default function AdminDoctors() {
       <Problem error={error} />
       <section className="scroll">
         <table>
-          <thead><tr><th>Doctor</th><th>Department</th>{PAYMENT_ENABLED && <th>Fee</th>}<th>Status</th></tr></thead>
+          <thead><tr><th>Doctor</th><th>Department</th>{PAYMENT_ENABLED && <th>Fee</th>}<th>Status</th><th><span hidden>Actions</span></th></tr></thead>
           <tbody>
             {[...(doctors.data || [])].sort((a, b) => a.verified - b.verified).map((d) => (
               <tr key={d.id}><td><strong>{d.fullName}</strong>, {d.qualification}<br /><span className="quiet small">{d.email}</span></td><td>{d.department}</td>{PAYMENT_ENABLED && <td>{money(d.fee)}</td>}
-                <td>{d.verified ? <span className="status green">Verified</span> : <button className="btn" disabled={busy} onClick={() => verify(d)}>Verify</button>}</td></tr>
+                <td>{!d.enabled ? <span className="status red">Disabled</span> : d.verified ? <span className="status green">Verified</span> : <button className="btn" disabled={busy} onClick={() => verify(d)}>Verify</button>}</td>
+                <td><button className="btn plain" disabled={busy} onClick={() => setEnabled(d, !d.enabled)}>{d.enabled ? "Disable" : "Enable"}</button></td></tr>
             ))}
           </tbody>
         </table>
