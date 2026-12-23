@@ -2,7 +2,7 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import { Load, TokenSlip, useLoad } from "@/components/ui";
-import { HOSPITAL_NAME } from "@/lib/config";
+import { HOSPITAL_NAME, PAYMENT_ENABLED } from "@/lib/config";
 import { useLang } from "@/lib/lang";
 
 export default function HomePage() {
@@ -38,7 +38,7 @@ export default function HomePage() {
                 <li>{t("Register once and get your UHID, one number for all your visits.")}</li>
                 <li>{t("Pick a department, doctor and time.")}</li>
                 <li>{t("Follow your token on your phone.")}</li>
-                <li>{t("See your prescription, lab reports and bill in your account.")}</li>
+                <li>{t(PAYMENT_ENABLED ? "See your prescription, lab reports and bill in your account." : "See your prescription and lab reports in your account.")}</li>
               </ol>
             </section>
           </div>

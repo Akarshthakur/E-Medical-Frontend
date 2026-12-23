@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Load, Problem, useAction, useLoad } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PAYMENT_ENABLED } from "@/lib/config";
 import { money, showDate } from "@/lib/format";
 
 export default function PharmacyPage() {
@@ -16,7 +17,7 @@ export default function PharmacyPage() {
     <>
       <h1>Prescriptions to fill</h1>
       <Problem error={error} />
-      {given && <div className="note good" role="status">Medicines given to {given}. Stock and bill are updated.</div>}
+      {given && <div className="note good" role="status">Medicines given to {given}. {PAYMENT_ENABLED ? "Stock and bill are updated." : "Stock is updated."}</div>}
       <Load from={papers} empty="No prescriptions are waiting. New ones from doctors appear here.">
         {(list) => (
           <ul className="list">

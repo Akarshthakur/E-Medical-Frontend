@@ -4,6 +4,7 @@ import { useState } from "react";
 import Header from "@/components/Header";
 import { Field, Problem, useAction, useLoad } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PAYMENT_ENABLED } from "@/lib/config";
 import { dayKey } from "@/lib/format";
 import { useLang } from "@/lib/lang";
 import { HOME, saveSession } from "@/lib/session";
@@ -13,7 +14,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const departments = useLoad("/departments");
   const { busy, error, run } = useAction();
-  const [form, setForm] = useState({ role: "PATIENT", fullName: "", email: "", phone: "", password: "", dateOfBirth: "", gender: "", bloodGroup: "", departmentId: "", qualification: "", fee: "" });
+  const [form, setForm] = useState({ role: "PATIENT", fullName: "", email: "", phone: "", password: "", dateOfBirth: "", gender: "", bloodGroup: "", departmentId: "", qualification: "", fee: PAYMENT_ENABLED ? "" : "0" });
   // One function updates any field: the input's name says which one
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const save = (e) => {
@@ -65,7 +66,7 @@ export default function RegisterPage() {
                 </select>
               </Field>
               <Field label={t("Qualification")}><input name="qualification" required placeholder="MBBS, MD" value={form.qualification} onChange={change} /></Field>
-              <Field label={t("Visit fee (₹)")}><input name="fee" type="number" min="0" required value={form.fee} onChange={change} /></Field>
+              {PAYMENT_ENABLED && <Field label={t("Visit fee (₹)")}><input name="fee" type="number" min="0" required value={form.fee} onChange={change} /></Field>}
             </>
           )}
           <Problem error={error} />

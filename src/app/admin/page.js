@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Load, useLoad } from "@/components/ui";
+import { PAYMENT_ENABLED } from "@/lib/config";
 import { money } from "@/lib/format";
 
 export default function AdminPage() {
@@ -17,7 +18,7 @@ export default function AdminPage() {
                 <div><dt>Visits today</dt><dd>{d.todayVisits}</dd></div>
                 <div><dt>Still waiting</dt><dd>{d.waiting}</dd></div>
                 <div><dt>Patients registered</dt><dd>{d.patients}</dd></div>
-                <div><dt>Money received (test)</dt><dd>{money(d.income)}</dd></div>
+                {PAYMENT_ENABLED && <div><dt>Money received (test)</dt><dd>{money(d.income)}</dd></div>}
               </dl>
               {d.doctorsToVerify > 0 && <div className="note between"><span>{d.doctorsToVerify} doctor{d.doctorsToVerify > 1 ? "s are" : " is"} waiting for verification.</span><Link className="btn plain" href="/admin/doctors">Check doctors</Link></div>}
               <div className="two" style={{ marginTop: "2rem" }}>

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Field, Load, Problem, useAction, useLoad } from "@/components/ui";
 import { api } from "@/lib/api";
+import { PAYMENT_ENABLED } from "@/lib/config";
 import { money } from "@/lib/format";
 
 export default function AdminDoctors() {
@@ -17,10 +18,10 @@ export default function AdminDoctors() {
       <Problem error={error} />
       <section className="scroll">
         <table>
-          <thead><tr><th>Doctor</th><th>Department</th><th>Fee</th><th>Status</th></tr></thead>
+          <thead><tr><th>Doctor</th><th>Department</th>{PAYMENT_ENABLED && <th>Fee</th>}<th>Status</th></tr></thead>
           <tbody>
             {[...(doctors.data || [])].sort((a, b) => a.verified - b.verified).map((d) => (
-              <tr key={d.id}><td><strong>{d.fullName}</strong>, {d.qualification}<br /><span className="quiet small">{d.email}</span></td><td>{d.department}</td><td>{money(d.fee)}</td>
+              <tr key={d.id}><td><strong>{d.fullName}</strong>, {d.qualification}<br /><span className="quiet small">{d.email}</span></td><td>{d.department}</td>{PAYMENT_ENABLED && <td>{money(d.fee)}</td>}
                 <td>{d.verified ? <span className="status green">Verified</span> : <button className="btn" disabled={busy} onClick={() => verify(d)}>Verify</button>}</td></tr>
             ))}
           </tbody>

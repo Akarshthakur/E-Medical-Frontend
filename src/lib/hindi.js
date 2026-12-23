@@ -43,6 +43,7 @@ export const hindi = {
   "Reports and records": "रिपोर्ट और रिकॉर्ड", "Reset demo data": "डेमो डेटा रीसेट करें", "Save readings": "रीडिंग सेव करें",
   "Saved. Some readings are outside the set limits:": "सेव हो गया। कुछ रीडिंग तय सीमा से बाहर हैं:", "Saved. These readings are inside the set limits.": "सेव हो गया। ये रीडिंग तय सीमा के अंदर हैं।",
   "See doctors": "डॉक्टर देखें", "See my visits": "मेरे अपॉइंटमेंट देखें", "See times": "समय देखें",
+  "See your prescription and lab reports in your account.": "अपने खाते में पर्चा और लैब रिपोर्ट देखें।", "No doctor matches. Try another department or name.": "कोई डॉक्टर नहीं मिला। दूसरा विभाग या नाम चुनें।",
   "See your prescription, lab reports and bill in your account.": "अपने खाते में पर्चा, लैब रिपोर्ट और बिल देखें।", "Show": "दिखाएँ",
   "Stock changes quickly. Call the hospital to confirm before you travel.": "स्टॉक जल्दी बदलता है। आने से पहले अस्पताल में फ़ोन करके पूछ लें।",
   "Student project. Not a real hospital.": "छात्र प्रोजेक्ट। यह असली अस्पताल नहीं है।", "Suggest departments": "विभाग सुझाएँ",
