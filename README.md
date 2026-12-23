@@ -1,7 +1,8 @@
 # E-Medical: frontend
 
 Next.js website for the E-Medical and Smart Healthcare Management System.
-It runs in **demo mode**, so you do not need the backend yet.
+It starts in **demo mode**, with sample data in your browser. It also works with the real Spring Boot
+backend, see [Connect the real backend](#connect-the-real-backend).
 
 ## Run it in VS Code
 
@@ -44,7 +45,7 @@ To stop the website, press Ctrl + C in the terminal.
 src/app          pages. The folder name is the web address: app/patient/book -> /patient/book
 src/components   shared parts: header, menu, chart, form fields
 src/lib/api.js   the only file that talks to the server
-src/lib/demo     pretend server and sample data (delete it when the backend is complete)
+src/lib/demo     pretend server and sample data (used only in demo mode)
 src/lib/hindi.js Hindi text
 src/lib/config.js  hospital name
 ```
@@ -57,11 +58,14 @@ Good reading order for beginners:
 All services are free, so fees and bills are hidden. To show them, set
 `NEXT_PUBLIC_PAYMENT_ENABLED=true` in `.env.local` and `PAYMENT_ENABLED=true` in the backend.
 
-## Connect the real backend later
+## Connect the real backend
 
-1. Copy `.env.example` and name the copy `.env.local`
-2. Set `NEXT_PUBLIC_API_MODE=real`
-3. Restart with `npm run dev`
+The backend is complete and has every API in the list below.
+
+1. Start the backend: `.\mvnw.cmd spring-boot:test-run` in the backend folder
+2. Copy `.env.example` and name the copy `.env.local`
+3. Set `NEXT_PUBLIC_API_MODE=real`
+4. Restart with `npm run dev`
 
 The backend must allow requests from http://localhost:3000 (this is called CORS).
 Errors must look like this: `{ "code": "SLOT_TAKEN", "message": "Slot already booked", "details": null }`
@@ -101,6 +105,7 @@ All paths start with `/api/v1`. The exact rules are in `src/lib/demo/server.js`.
 | GET | /medicines | DOCTOR, PHARMACIST, PATIENT |
 | POST | /prescriptions | DOCTOR |
 | GET | /prescriptions/{id} | PATIENT, DOCTOR |
+| GET | /prescriptions/{id}/pdf (not in demo mode) | PATIENT, DOCTOR |
 | GET | /lab-tests | DOCTOR |
 | POST | /lab-orders | DOCTOR |
 | GET | /lab-orders | LAB |
@@ -129,17 +134,17 @@ All paths start with `/api/v1`. The exact rules are in `src/lib/demo/server.js`.
 | POST | /admin/admissions/{id}/discharge | ADMIN |
 | GET | /admin/admissions/discharged | ADMIN |
 
-Differences from the LLD (update your LLD to match):
+Differences from version 1.2 of the LLD. Section 14 of LLD 1.3, in the backend's `docs` folder, has them all:
 - Some new read APIs, for example `/patients/me` and `/bills/me`.
 - `/auth/register` also accepts doctors. They stay hidden until the admin verifies them.
 - `bills` has a new column `paid_amount`, because medicines can be added after the patient has paid.
-- The prescription PDF is made with the browser's print option, so `/prescriptions/{id}/pdf` is not needed.
+- The backend makes the prescription PDF. It has no Hindi letters, so the print button is there too.
 - Stock is updated by adding the units received, not by typing the new total.
 
-## Not done yet
+## Good to know
 
-- Real backend and database. Demo data stays in your own browser only.
-- Email reminders (the backend must send them).
+- In demo mode the data stays in your own browser only, and no email reminders are sent. The real backend
+  sends them after you set a mail server, see its README.
 - Demo mode is not secure. Never enter real patient data.
 - Vital limits, symptom words and the sentences the symptom checker learns from are examples. A doctor must review them before real use.
 - `src/lib/demo/symptomExamples.js` is a copy of the backend's `examples.txt`. Change both together.

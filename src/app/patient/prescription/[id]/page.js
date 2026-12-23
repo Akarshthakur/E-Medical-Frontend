@@ -1,13 +1,15 @@
 "use client";
 import { useParams } from "next/navigation";
-import { Load, useLoad } from "@/components/ui";
-import { HOSPITAL_NAME } from "@/lib/config";
+import { Load, Problem, useAction, useLoad } from "@/components/ui";
+import { api } from "@/lib/api";
+import { DEMO_MODE, HOSPITAL_NAME } from "@/lib/config";
 import { showDate } from "@/lib/format";
 import { useLang } from "@/lib/lang";
 
 export default function PrescriptionPage() {
   const { t, lang } = useLang();
   const paper = useLoad(`/prescriptions/${useParams().id}`);
+  const { busy, error, run } = useAction();
   return (
     <Load from={paper}>
       {(p) => (
@@ -29,7 +31,14 @@ export default function PrescriptionPage() {
             </table>
           </div>
           {p.advice && <p style={{ marginTop: "1rem" }}><strong>{t("Advice")}:</strong> {p.advice}</p>}
-          <button className="btn no-print" style={{ marginTop: "1rem" }} onClick={() => window.print()}>{t("Print or save as PDF")}</button>
+          <div className="no-print" style={{ marginTop: "1rem" }}>
+            <Problem error={error} />
+            <div className="row">
+              {/* The backend makes the PDF, so demo mode has only the print button */}
+              {!DEMO_MODE && <button className="btn" disabled={busy} onClick={() => run(() => api.download(`/prescriptions/${p.id}/pdf`, `prescription-${p.id}.pdf`))}>{t("Download PDF")}</button>}
+              <button className={DEMO_MODE ? "btn" : "btn plain"} onClick={() => window.print()}>{t(DEMO_MODE ? "Print or save as PDF" : "Print")}</button>
+            </div>
+          </div>
         </article>
       )}
     </Load>
